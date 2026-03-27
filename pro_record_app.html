@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Pro Record App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { font-family: Arial; margin:0; background:#f0f2f5; }
+.header { background:#007bff; color:white; padding:12px; text-align:center; }
+.container { padding:10px; }
+input, textarea { width:100%; margin:5px 0; padding:8px; }
+button { width:100%; padding:10px; margin-top:5px; }
+.card { background:white; padding:10px; margin:5px 0; border-radius:8px; }
+img { width:60px; }
+</style>
+</head>
+
+<body>
+
+<div class="header">📊 Pro Record App</div>
+
+<div class="container">
+
+<h3>🔐 Login</h3>
+<input type="password" id="pass" placeholder="Enter Password">
+<button onclick="login()">Login</button>
+
+<div id="app" style="display:none;">
+
+<h3>📊 Dashboard</h3>
+<div class="card">Total: <span id="total"></span></div>
+<div class="card">Today: <span id="today"></span></div>
+
+<h3>Add Record</h3>
+<input type="date" id="date">
+<input type="text" id="doctor" placeholder="Doctor">
+<input type="text" id="area" placeholder="Area">
+<textarea id="work" placeholder="Work"></textarea>
+<input type="file" id="photo">
+<button onclick="save()">Save</button>
+
+<h3>Search</h3>
+<input type="text" id="search" onkeyup="load()" placeholder="Search">
+
+<button onclick="backup()">📤 Backup</button>
+<input type="file" id="restoreFile" onchange="restore(event)">
+<button onclick="downloadExcel()">📥 Export Excel</button>
+
+<h3>Records</h3>
+<div id="records"></div>
+
+</div>
+
+</div>
+
+<script>
+const PASSWORD = "1234";
+
+function login(){
+    if(document.getElementById('pass').value === PASSWORD){
+        document.getElementById('app').style.display="block";
+    } else {
+        alert("Wrong Password");
+    }
+}
+
+function save(){
+    let data = JSON.parse(localStorage.getItem('records')||"[]");
+
+    let file = document.getElementById('photo').files[0];
+    let reader = new FileReader();
+
+    reader.onload = function(){
+        data.push({
+            date:date.value,
+            doctor:doctor.value,
+            area:area.value,
+            work:work.value,
+            photo:reader.result
+        });
+        localStorage.setItem('records', JSON.stringify(data));
+        load();
+    }
+
+    if(file) reader.readAsDataURL(file);
+    else reader.onload();
+}
+
+function load(){
+    let data = JSON.parse(localStorage.getItem('records')||"[]");
+    let search = document.getElementById('search').value.toLowerCase();
+
+    let html="";
+    let today = new Date().toISOString().split('T')[0];
+    let todayCount=0;
+
+    data.forEach(r=>{
+        if(r.doctor.toLowerCase().includes(search)){
+            if(r.date===today) todayCount++;
+
+            html += `<div class="card">
+                ${r.date} - ${r.doctor} (${r.area})<br>
+                ${r.work}<br>
+                ${r.photo ? '<img src="'+r.photo+'">' : ''}
+            </div>`;
+        }
+    });
+
+    records.innerHTML=html;
+    total.innerText=data.length;
+    today.innerText=todayCount;
+}
+
+function backup(){
+    let data = localStorage.getItem('records');
+    let blob = new Blob([data]);
+    let a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download="backup.json";
+    a.click();
+}
+
+function restore(e){
+    let reader=new FileReader();
+    reader.onload=function(){
+        localStorage.setItem('records', reader.result);
+        load();
+    }
+    reader.readAsText(e.target.files[0]);
+}
+
+function downloadExcel(){
+    let data = JSON.parse(localStorage.getItem('records')||"[]");
+    let csv="Date,Doctor,Area,Work\n";
+
+    data.forEach(r=>{
+        csv += `${r.date},${r.doctor},${r.area},${r.work}\n`;
+    });
+
+    let blob=new Blob([csv]);
+    let a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download="records.csv";
+    a.click();
+}
+
+load();
+</script>
+
+</body>
+</html>
